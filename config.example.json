@@ -1,0 +1,11 @@
+{
+  "registration_mechanism": "cs-can-xlsx",
+  "input": null,
+  "output_dir": "/mnt/c/Users/wolf/OneDrive - UBC/Documents/committees/cace/2027/sanctions",
+  "alternate_dirs": [
+    "/mnt/c/Users/wolf/Downloads"
+  ],
+  "log": null,
+  "yes": false,
+  "conference_id_env": "CACE_CONFERENCE_ID"
+}

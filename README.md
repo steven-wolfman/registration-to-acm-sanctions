@@ -12,12 +12,26 @@ From a shell in this repository, install the Python dependency and run:
 
 ```sh
 python -m pip install -r requirements.txt
-python sanctions.py
+python sanctions.py --config config.example.json
 ```
 
-Before running, provide `CACE_CONFERENCE_ID` through an approved secret
-manager or secure environment configuration. Do not put its value in shell
-history, this repository, or command-line arguments.
+For a reusable, private config tailored to your paths, run the interactive
+setup once:
+
+```sh
+python sanctions.py --init-config ~/.config/cace-sanctions.json
+python sanctions.py --config ~/.config/cace-sanctions.json
+```
+
+The setup prompts for the registration mechanism, sanctions directory,
+optional alternate search directories, optional fixed input file and log path.
+Generated configs are restricted to the current user where supported. The
+conference ID is never written to a config: set the environment variable named
+by `conference_id_env` through an approved secret manager or secure environment
+configuration. Command-line options override values from `--config`.
+The optional `yes` setting skips source-file and cutoff confirmations only.
+The final upload-success question always requires an explicit response so the
+log cannot be marked uploaded automatically.
 
 The script:
 
@@ -29,24 +43,55 @@ The script:
    confirmation.
 3. Reads the log and asks for confirmation of the latest uploaded
    registrant cutoff.
-4. Reads every worksheet in the workbook, removes registrants at or before
-   the cutoff, rejects semicolons in required text fields, and writes a dated
-   upload file.
+4. Uses the selected registration mechanism to read the export, removes
+   registrants at or before the cutoff, rejects semicolons and missing required
+   attendee values, and writes a dated upload file.
 5. Adds a `PENDING` log entry, asks whether the manual upload succeeded, and
    changes the entry to `UPLOADED` or removes it.
+
+If the log is missing, empty, or contains no `UPLOADED` entry, no cutoff is
+applied and all valid registrants in the selected export are included. Review
+the upload file before submitting it.
 
 Use `python sanctions.py --help` for explicit input, output, and log paths.
 The script never performs the ACM upload.
 
+`config.example.json` shows the CACE 2027 mechanism and local path defaults.
+Copy it before editing; do not commit personal configs or place secrets in
+them. Config paths that are relative are resolved relative to the config file.
+
 ## Specializing for use for other users or conferences
+
+The required `--registration-mechanism` option selects how source files are
+discovered and parsed. The current mechanism is `cs-can-xlsx`, for CS-CAN
+full-export workbooks.
+
+All run settings can also be stored in JSON: `registration_mechanism`, `input`,
+`output_dir`, `alternate_dirs`, `log`, `yes`, and `conference_id_env`. Omit or
+set `input` and `log` to `null` to use automatic input discovery and the
+default log path. `alternate_dirs` may be an empty list.
+
+To add another registration system:
+
+1. Add `registration_mechanisms/<name>.py` with `MECHANISM_NAME`,
+   `FILENAME_PATTERN`, and `extract_registrants(path)`.
+2. Make the extractor return records as `(last_name, first_name, email,
+   registration_datetime)` tuples. Dates must be `datetime` values; the shared
+   pipeline handles semicolon validation, cutoff filtering, and output.
+3. Register the mechanism in `registration_mechanisms/__init__.py`.
+4. Run it with `python sanctions.py --registration-mechanism <name>`.
+
+The filename pattern must include a capture group for the file's date or ID,
+used in the human-readable log. Explicit `--input` files must also match the
+selected mechanism's filename pattern.
 
 Set `CACE_CONFERENCE_ID` in the user's environment using an approved secret
 manager or other secure storage; do not put it in this repository or pass it
-as a command-line argument. Collaborators processing the same conference
-must receive the conference ID through an approved secure channel. For another
-conference, update the export filename pattern, required workbook headers, and
-default directories in `sanctions.py`. Keep format-specific parsing isolated
-in `extract_registrants()`.
+as a command-line argument. If `conference_id_env` is changed in a config,
+set the conference ID in that named environment variable. Collaborators
+processing the same conference must receive the ID through an approved secure
+channel. For another conference, add a mechanism for its source format and
+update conference-level defaults as needed.
 
 ## Design Notes
 
@@ -72,8 +117,9 @@ contain registrants we may need to check. The column order and
 identity may differ somewhat between tabs, but the key columns should
 be there, with the same headers.
 
-Other conference registration systems may use a different record format.
-Adapt `extract_registrants()` to the source system's headers and date format.
+Other conference registration systems may use a different record format. Add
+a separate mechanism module and register it as described above rather than
+changing the existing CS-CAN parser.
 
 The required data consists of the highlighted fields and the conference ID
 supplied through `CACE_CONFERENCE_ID`.
