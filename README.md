@@ -93,6 +93,25 @@ processing the same conference must receive the ID through an approved secure
 channel. For another conference, add a mechanism for its source format and
 update conference-level defaults as needed.
 
+For a conference ID considered low sensitivity, one option is a local,
+Git-ignored shell script:
+
+1. Confirm `.secrets/` is ignored with `git check-ignore -v .secrets/env.sh`
+   and that the file is not already tracked. Git ignore does not protect
+   files already tracked.
+2. Create `.secrets/env.sh` with a text editor, containing
+   `export CACE_CONFERENCE_ID='your-conference-id'`, replacing the placeholder
+   with the ID. Use the configured variable name if it differs.
+3. Restrict access with `chmod 700 .secrets` and
+   `chmod 600 .secrets/env.sh`. Before running the program, load it in the
+   current shell with `source .secrets/env.sh`; afterwards, use
+   `unset CACE_CONFERENCE_ID` if desired.
+
+Only source a script you trust: sourcing executes its contents. Git ignore does
+not encrypt the file or protect it from backups or other local access. Use an
+approved secret manager instead when stronger protection is needed, and share
+the ID with collaborators through an approved secure channel.
+
 ## Design Notes
 
 ### Automatable

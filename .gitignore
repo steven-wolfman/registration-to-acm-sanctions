@@ -1,3 +1,6 @@
 __pycache__/
 *.py[cod]
 config.json
+
+# Spot to put low-sensitivity secrets.
+.secrets/
